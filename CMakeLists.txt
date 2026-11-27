@@ -20,14 +20,18 @@ set(PORTAO_AVISOS
     -Werror
 )
 
-# Biblioteca das classes (sera populada no Commit 2)
-add_library(farmacia_lib INTERFACE)
-target_include_directories(farmacia_lib INTERFACE
+add_library(farmacia_lib STATIC
+    src/item_farmacia.cpp
+    src/medicamento_comum.cpp
+    src/medicamento_controlado.cpp
+    src/dermocosmetico.cpp
+    src/estoque_farmacia.cpp
+)
+target_include_directories(farmacia_lib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-target_compile_options(farmacia_lib INTERFACE ${PORTAO_AVISOS})
+target_compile_options(farmacia_lib PRIVATE ${PORTAO_AVISOS})
 
-# Executavel principal
 add_executable(farmacia
     src/main.cpp
 )
