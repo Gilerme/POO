@@ -8,6 +8,9 @@ private:
     std::string indicacaoPele_;
     int fatorProtecao_;
 
+    static int vivos_;
+    static int criados_;
+
 public:
     Dermocosmetico(std::string codigo,
                    std::string nome,
@@ -16,7 +19,10 @@ public:
                    std::string indicacaoPele,
                    int fatorProtecao);
 
-    ~Dermocosmetico() override = default;
+    ~Dermocosmetico() override;
+
+    static int vivos() noexcept;
+    static int criados() noexcept;
 
     const std::string& indicacaoPele() const noexcept;
     int fatorProtecao() const noexcept;

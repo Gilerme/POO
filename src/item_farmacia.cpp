@@ -34,3 +34,16 @@ const std::string& ItemFarmacia::fabricante() const noexcept {
 double ItemFarmacia::precoBase() const noexcept {
     return precoBase_;
 }
+
+std::string ItemFarmacia::formatarEtiqueta() const {
+    std::ostringstream oss;
+    oss << "[" << codigo_ << "] " << nome_ << " (" << fabricante_ << ")\n"
+        << "  Preco base: " << formatarMoeda(precoBase_)
+        << " | Preco final: " << formatarMoeda(calcularPrecoFinal()) << "\n"
+        << "  Dispensacao: " << detalhesDispensacao();
+    return oss.str();
+}
+
+std::ostream& operator<<(std::ostream& os, const ItemFarmacia& item) {
+    return os << item.formatarEtiqueta();
+}

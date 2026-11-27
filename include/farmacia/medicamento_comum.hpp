@@ -8,6 +8,9 @@ private:
     std::string posologia_;
     double descontoConvenio_;
 
+    static int vivos_;
+    static int criados_;
+
 public:
     MedicamentoComum(std::string codigo,
                      std::string nome,
@@ -16,7 +19,10 @@ public:
                      std::string posologia,
                      double descontoConvenio);
 
-    ~MedicamentoComum() override = default;
+    ~MedicamentoComum() override;
+
+    static int vivos() noexcept;
+    static int criados() noexcept;
 
     const std::string& posologia() const noexcept;
     double descontoConvenio() const noexcept;

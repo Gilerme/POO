@@ -1,6 +1,7 @@
 #ifndef FARMACIA_ITEM_FARMACIA_HPP
 #define FARMACIA_ITEM_FARMACIA_HPP
 
+#include <ostream>
 #include <string>
 
 class ItemFarmacia {
@@ -29,8 +30,12 @@ public:
     const std::string& fabricante() const noexcept;
     double precoBase() const noexcept;
 
+    std::string formatarEtiqueta() const;
+
     virtual double calcularPrecoFinal() const = 0;
     virtual std::string detalhesDispensacao() const = 0;
 };
+
+std::ostream& operator<<(std::ostream& os, const ItemFarmacia& item);
 
 #endif

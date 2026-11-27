@@ -10,6 +10,9 @@ private:
     std::string listaAnvisa_;
     double taxaEscrituracao_;
 
+    static int vivos_;
+    static int criados_;
+
 public:
     MedicamentoControlado(std::string codigo,
                           std::string nome,
@@ -19,7 +22,10 @@ public:
                           std::string listaAnvisa,
                           double taxaEscrituracao);
 
-    ~MedicamentoControlado() override = default;
+    ~MedicamentoControlado() override;
+
+    static int vivos() noexcept;
+    static int criados() noexcept;
 
     const std::string& principioAtivo() const noexcept;
     const std::string& listaAnvisa() const noexcept;

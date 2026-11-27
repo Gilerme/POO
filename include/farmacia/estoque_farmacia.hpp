@@ -19,6 +19,9 @@ public:
     using Base::end;
     using Base::size;
 
+    // R12: operador membro que insere item no estoque e devolve *this
+    EstoqueFarmacia& operator+=(std::unique_ptr<ItemFarmacia> item);
+
     void adicionar(std::unique_ptr<ItemFarmacia> item);
     double calcularValorTotal() const;
 };
