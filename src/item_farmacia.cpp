@@ -35,6 +35,10 @@ double ItemFarmacia::precoBase() const noexcept {
     return precoBase_;
 }
 
+bool ItemFarmacia::requerReceitaControlada() const noexcept {
+    return false;
+}
+
 std::string ItemFarmacia::formatarEtiqueta() const {
     std::ostringstream oss;
     oss << "[" << codigo_ << "] " << nome_ << " (" << fabricante_ << ")\n"

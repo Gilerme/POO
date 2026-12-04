@@ -1,15 +1,14 @@
 #ifndef FARMACIA_DERMOCOSMETICO_HPP
 #define FARMACIA_DERMOCOSMETICO_HPP
 
+#include "farmacia/contador_instancias.hpp"
 #include "farmacia/item_farmacia.hpp"
 
-class Dermocosmetico final : public ItemFarmacia {
+class Dermocosmetico final : public ItemFarmacia,
+                             public ContadorInstancias<Dermocosmetico> {
 private:
     std::string indicacaoPele_;
     int fatorProtecao_;
-
-    static int vivos_;
-    static int criados_;
 
 public:
     Dermocosmetico(std::string codigo,
@@ -19,10 +18,7 @@ public:
                    std::string indicacaoPele,
                    int fatorProtecao);
 
-    ~Dermocosmetico() override;
-
-    static int vivos() noexcept;
-    static int criados() noexcept;
+    ~Dermocosmetico() override = default;
 
     const std::string& indicacaoPele() const noexcept;
     int fatorProtecao() const noexcept;

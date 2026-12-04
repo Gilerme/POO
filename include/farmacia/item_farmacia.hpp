@@ -32,6 +32,7 @@ public:
 
     std::string formatarEtiqueta() const;
 
+    virtual bool requerReceitaControlada() const noexcept;
     virtual double calcularPrecoFinal() const = 0;
     virtual std::string detalhesDispensacao() const = 0;
 };

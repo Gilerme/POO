@@ -3,9 +3,6 @@
 #include <sstream>
 #include <utility>
 
-int MedicamentoComum::vivos_ = 0;
-int MedicamentoComum::criados_ = 0;
-
 MedicamentoComum::MedicamentoComum(std::string codigo,
                                    std::string nome,
                                    std::string fabricante,
@@ -17,22 +14,7 @@ MedicamentoComum::MedicamentoComum(std::string codigo,
                    std::move(fabricante),
                    precoBase),
       posologia_(std::move(posologia)),
-      descontoConvenio_(descontoConvenio) {
-    ++vivos_;
-    ++criados_;
-}
-
-MedicamentoComum::~MedicamentoComum() {
-    --vivos_;
-}
-
-int MedicamentoComum::vivos() noexcept {
-    return vivos_;
-}
-
-int MedicamentoComum::criados() noexcept {
-    return criados_;
-}
+      descontoConvenio_(descontoConvenio) {}
 
 const std::string& MedicamentoComum::posologia() const noexcept {
     return posologia_;

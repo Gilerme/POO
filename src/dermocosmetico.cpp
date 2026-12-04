@@ -3,9 +3,6 @@
 #include <sstream>
 #include <utility>
 
-int Dermocosmetico::vivos_ = 0;
-int Dermocosmetico::criados_ = 0;
-
 Dermocosmetico::Dermocosmetico(std::string codigo,
                                std::string nome,
                                std::string fabricante,
@@ -17,22 +14,7 @@ Dermocosmetico::Dermocosmetico(std::string codigo,
                    std::move(fabricante),
                    precoBase),
       indicacaoPele_(std::move(indicacaoPele)),
-      fatorProtecao_(fatorProtecao) {
-    ++vivos_;
-    ++criados_;
-}
-
-Dermocosmetico::~Dermocosmetico() {
-    --vivos_;
-}
-
-int Dermocosmetico::vivos() noexcept {
-    return vivos_;
-}
-
-int Dermocosmetico::criados() noexcept {
-    return criados_;
-}
+      fatorProtecao_(fatorProtecao) {}
 
 const std::string& Dermocosmetico::indicacaoPele() const noexcept {
     return indicacaoPele_;
