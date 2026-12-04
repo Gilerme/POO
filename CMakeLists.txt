@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(farmacia VERSION 1.0 LANGUAGES CXX)
+project(farmacia VERSION 2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,7 +25,8 @@ add_library(farmacia_lib STATIC
     src/medicamento_comum.cpp
     src/medicamento_controlado.cpp
     src/dermocosmetico.cpp
-    src/estoque_farmacia.cpp
+    src/erros_farmacia.cpp
+    src/dispensacao.cpp
 )
 target_include_directories(farmacia_lib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
