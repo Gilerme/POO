@@ -4,6 +4,7 @@ project(farmacia VERSION 3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(COM_GUI "Compila a interface grafica em Qt 6 Widgets" ON)
 
@@ -50,6 +51,10 @@ if(COM_GUI)
 
     add_executable(farmacia_gui
         src/gui/main_gui.cpp
+        src/gui/janela_farmacia.cpp
+    )
+    target_include_directories(farmacia_gui PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
     )
     target_link_libraries(farmacia_gui PRIVATE farmacia_lib Qt6::Widgets)
     target_compile_options(farmacia_gui PRIVATE ${PORTAO_AVISOS})

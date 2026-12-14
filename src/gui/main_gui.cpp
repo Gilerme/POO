@@ -1,12 +1,11 @@
 #include <QApplication>
-#include <QWidget>
+
+#include "janela_farmacia.hpp"
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
 
-    QWidget janela;
-    janela.setWindowTitle("Farmacia Viva-Bem - Balcao e Estoque");
-    janela.resize(760, 520);
+    JanelaFarmacia janela;
     janela.show();
 
     return app.exec();
