@@ -1,7 +1,8 @@
 BUILD_DIR := build
 BIN := $(BUILD_DIR)/farmacia
+BIN_GUI := $(BUILD_DIR)/farmacia_gui
 
-.PHONY: all roda verifica limpa
+.PHONY: all roda roda-gui verifica limpa
 
 all:
 	cmake -B $(BUILD_DIR)
@@ -9,6 +10,9 @@ all:
 
 roda: all
 	./$(BIN)
+
+roda-gui: all
+	./$(BIN_GUI)
 
 verifica: all
 	@ultimo=$$(./$(BIN) | tail -n 1 | tr -d '\r'); \
