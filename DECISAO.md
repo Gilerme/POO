@@ -44,7 +44,7 @@ Sem o template `AcervoFarmacia<T>`, seria necessário duplicar a estrutura de co
 
 ---
 
-## O que o compilador disse (Quebras Deliberadas — V1)
+## O que o compilador disse (Quebras Deliberadas — Unidade III)
 
 ### Quebra 1 — Instanciar `AcervoFarmacia<int>`
 Disparou o segundo `static_assert` do template (`std::has_virtual_destructor_v<T>`):
@@ -93,8 +93,71 @@ cc1plus: all warnings being treated as errors
 
 ---
 
+# Decisões de Projeto — Exercício Final (Interface Gráfica Qt 6)
+
+## 9. Como foi feita a separação entre núcleo e interface gráfica?
+
+Toda a lógica de domínio da farmácia permanece isolada na biblioteca estática `farmacia_lib` (`include/farmacia/` e `src/*.cpp`), utilizando exclusivamente tipos da biblioteca padrão C++17 (`std::string`, `std::string_view`, `std::optional`, `std::variant`, `std::unique_ptr`). Os ficheiros do Qt 6 ficam confinados em `src/gui/` (`JanelaFarmacia` e `main_gui.cpp`) e são ligados apenas ao executável `farmacia_gui`. A conversão entre `QString` (da camada visual) e `std::string` (do domínio) ocorre exclusivamente nos *slots* de `JanelaFarmacia`, permitindo compilar o executável de terminal (`farmacia`) em servidores ou ambientes sem bibliotecas gráficas por meio de `-DCOM_GUI=OFF` no `CMakeLists.txt` (que evita até a chamada a `find_package(Qt6)`).
+
+## 10. Como funciona a árvore de posse de memória no Qt 6?
+
+Na interface gráfica coexistem dois modelos distintos e complementares de gestão de ciclo de vida:
+* **Itens de domínio (`EstoqueFarmacia` e `LivroControlados`):** continuam geridos por posse exclusiva via `std::unique_ptr<T>` dentro de `AcervoFarmacia<T>`, destruídos automaticamente quando `JanelaFarmacia` (alocada na *stack* em `main_gui.cpp`) sai de escopo ao encerrar o `app.exec()`.
+* **Widgets e layouts do Qt (`QLabel`, `QLineEdit`, `QPushButton`, `QListWidget`, `QCheckBox`, `QVBoxLayout`, `QHBoxLayout`):** seguem a árvore de posse pai-filho de `QObject`. Ao passar `this` como pai no construtor (ou ao adicionar sub-layouts a `layoutPrincipal`), `JanelaFarmacia` assume a responsabilidade de destruir todos os seus widgets filhos em cascata no destrutor de `QWidget`, dispensando `delete` manual ou `std::unique_ptr` para elementos visuais.
+
+## 11. Por que usar `connect` com ponteiro-para-membro em vez das macros `SIGNAL()`/`SLOT()`?
+
+A sintaxe moderna `connect(emissor, &Classe::sinal, receptor, &Classe::slot)` resolve os endereços das funções em tempo de compilação e verifica estaticamente (via `std::enable_if` e `type_traits` internos do Qt) se os argumentos emitidos pelo sinal são compatíveis com os parâmetros esperados pelo *slot*. Qualquer divergência de assinatura ou erro de digitação no nome do método interrompe imediatamente a compilação, em vez de falhar silenciosamente apenas durante a execução do programa.
+
+---
+
+## O que o compilador disse (Quebras Deliberadas — Final / Qt 6)
+
+### Quebra 1 — Desligar `CMAKE_AUTOMOC` com `Q_OBJECT` ativo em `JanelaFarmacia`
+Sem o `moc` gerar os metadados e a *vtable* exigidos pela macro `Q_OBJECT`, o *linker* (`ld`) falhou com referências indefinidas:
+
+```text
+[100%] Linking CXX executable farmacia_gui
+/usr/bin/ld.bfd: CMakeFiles/farmacia_gui.dir/src/gui/main_gui.cpp.o: na função "JanelaFarmacia::~JanelaFarmacia()":
+main_gui.cpp:(.text._ZN14JanelaFarmaciaD2Ev[_ZN14JanelaFarmaciaD5Ev]+0xd): referência não definida para "vtable for JanelaFarmacia"
+/usr/bin/ld.bfd: main_gui.cpp:(.text._ZN14JanelaFarmaciaD2Ev[_ZN14JanelaFarmaciaD5Ev]+0x19): referência não definida para "vtable for JanelaFarmacia"
+/usr/bin/ld.bfd: CMakeFiles/farmacia_gui.dir/src/gui/janela_farmacia.cpp.o: na função "JanelaFarmacia::JanelaFarmacia(QWidget*)":
+janela_farmacia.cpp:(.text+0x5b): referência não definida para "vtable for JanelaFarmacia"
+/usr/bin/ld.bfd: janela_farmacia.cpp:(.text+0x6a): referência não definida para "vtable for JanelaFarmacia"
+collect2: error: ld returned 1 exit status
+```
+
+### Quebra 2 — Incluir `#include <QString>` dentro do núcleo (`src/item_farmacia.cpp`)
+Como `farmacia_lib` não está ligada a `Qt6::Widgets`, o pré-processador bloqueia imediatamente qualquer dependência de Qt no núcleo:
+
+```text
+[  6%] Building CXX object CMakeFiles/farmacia_lib.dir/src/item_farmacia.cpp.o
+/home/guilhermeribeiro/Documentos/POO/src/item_farmacia.cpp:2:10: fatal error: QString: Arquivo ou diretório inexistente
+    2 | #include <QString>
+      |          ^~~~~~~~~
+compilation terminated.
+```
+
+### Quebra 3 — Ligar sinal e *slot* com assinaturas incompatíveis no `connect` moderno
+Ao ligar `&QLineEdit::textChanged` (`const QString&`) a `&JanelaFarmacia::aoSelecionarItem` (`int`), a verificação de tipos do Qt 6 bloqueou a compilação via `std::enable_if`:
+
+```text
+/usr/include/qt6/QtCore/qobject.h:274:64:
+  274 |             QtPrivate::makeCallableObject<Func1>(std::forward<Func2>(slot)),
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~
+  • required from here
+/home/guilhermeribeiro/Documentos/POO/src/gui/janela_farmacia.cpp:75:12:
+   75 |     connect(campoCodigoConsulta_, &QLineEdit::textChanged,
+      |     ~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   76 |             this, &JanelaFarmacia::aoSelecionarItem);
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  • error: no type named ‘type’ in ‘struct std::enable_if<false, QtPrivate::QSlotObjectBase*>’
+```
+
+---
+
 ## Registro de Uso de Assistente de IA
 
 * **Ferramenta utilizada:** Gemini.
-* **Finalidade:** configuração do `CMakeLists.txt` com as flags de `-Werror`, estruturação dos cabeçalhos em `include/farmacia/`, generalização do acervo com `AcervoFarmacia<T>` e `ContadorInstancias<T>` (CRTP), desenho da hierarquia de exceções sem membro `std::string` e conferência das expressões de `<type_traits>` no `contrato.hpp`.
-* **O que o assistente errou / precisou ser corrigido:** na primeira versão do `Makefile` (Unidade II), o assistente assumiu o comando `make` de ambiente Linux enquanto o projeto ainda estava no Git Bash/MSYS2 do Windows (onde o executável era `mingw32-make`), além de ter ocorrido divergência de capitalização em `CMakelists.txt` e troca de extensão em `medicamento_comum.hpp` dentro de `src/`. Na Unidade III, durante a execução manual da terceira quebra deliberada, foi necessário corrigir a vírgula ausente após o último enumerador de `MotivoRecusa` para que o `g++` avaliasse o `switch` e emitisse `[-Werror=switch]`.
+* **Finalidade:** configuração do `CMakeLists.txt` com portão `-Werror` e opção condicional `COM_GUI`, estruturação da hierarquia polimórfica, templates (`AcervoFarmacia<T>` e `ContadorInstancias<T>`), hierarquia de exceções sem `std::string`, implementação da janela `JanelaFarmacia` em Qt 6 Widgets e configuração do `compile_commands.json` para o IntelliSense.
+* **O que o assistente errou / precisou ser corrigido:** na Unidade II, a primeira versão do `Makefile` assumiu `make` em vez de `mingw32-make` no Windows, além de divergir na capitalização de `CMakelists.txt` e na extensão de `medicamento_comum.hpp`. Na Unidade III, faltou a vírgula após `DataEmissaoInvalida = 4` ao testar a quebra do `enum class`. No Exercício Final (Qt 6), ao orientar a execução dos comandos de compilação após criar `src/gui/janela_farmacia.cpp`, foi necessário voltar o diretório de trabalho do terminal de `src/gui/` para a raiz `POO/` para localizar o `Makefile`, além de ajustar manualmente um erro de digitação (`ampoCodigoConsulta_`) durante a terceira quebra deliberada.

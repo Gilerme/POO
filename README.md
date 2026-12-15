@@ -1,41 +1,55 @@
 # Sistema de Controle da Farmácia "Viva-Bem"
 
-Este projeto modela o controle de estoque e dispensação da **Farmácia Comunitária "Viva-Bem"** em C++17, evoluindo desde a hierarquia polimórfica da Unidade II até uma arquitetura genérica e segura contra falhas na Unidade III. O sistema classifica os produtos da farmácia — medicamentos comuns, medicamentos controlados sujeitos à retenção de receita e escrituração no SNGPC, e dermocosméticos — aplicando regras próprias de precificação, validação sanitária e emissão de etiquetas.
+Este projeto modela o controle de estoque e dispensação da **Farmácia Comunitária "Viva-Bem"** em C++17, combinando polimorfismo, programação genérica com templates, tratamento explícito de falhas e uma **interface gráfica em Qt 6 Widgets** totalmente desacoplada do núcleo de domínio.
 
-A organização separa os cabeçalhos em `include/farmacia/` das implementações em `src/`, compiladas como biblioteca estática (`farmacia_lib`) sob o portão de avisos (`-Wall -Wextra -Wpedantic` e `-Werror`). Na Unidade III, o acervo foi generalizado no template `AcervoFarmacia<T>` com restrições `static_assert` e despacho em tempo de compilação via `if constexpr`, a contagem de instâncias passou a usar CRTP (`ContadorInstancias<T>`), e as falhas de balcão passaram a ser expressas por `std::optional`, `std::variant` e pela hierarquia de exceções `ErroFarmacia`.
+A arquitetura divide o sistema em duas camadas:
+* **Núcleo (`farmacia_lib`):** biblioteca estática independente de Qt (`include/farmacia/` e `src/*.cpp`) que implementa os produtos da farmácia (`MedicamentoComum`, `MedicamentoControlado`, `Dermocosmetico`), o acervo genérico `AcervoFarmacia<T>` com restrições `static_assert` e `if constexpr`, a contagem CRTP (`ContadorInstancias<T>`), a consulta por `std::optional` e a validação/dispensação via `std::variant` e exceções `ErroFarmacia`.
+* **Interfaces de Utilizador:** dois executáveis compilados no mesmo projeto sob o portão rigoroso de avisos (`-Wall -Wextra -Wpedantic` e `-Werror`) — a demonstração de terminal (`farmacia`) e a aplicação gráfica (`farmacia_gui`, escrita programaticamente em Qt 6 Widgets sem ficheiros `.ui`).
 
 ---
 
 ## Como Compilar e Executar
 
-O projeto utiliza **CMake** (3.16+) e um **Makefile** com quatro alvos principais:
+O projeto utiliza **CMake** (3.16+), **Qt 6 Widgets** e um **Makefile** na raiz:
 
 ```bash
-make           # Configura o CMake e compila a biblioteca e o executavel
-make roda      # Compila e executa a demonstracao completa do sistema
-make verifica  # Compila com -Werror, executa e valida que a ultima linha e vivos=0
+make           # Configura o CMake e compila farmacia_lib, farmacia e farmacia_gui
+make roda      # Compila e executa a demonstracao de terminal
+make roda-gui  # Compila e abre a janela grafica Qt 6 da Farmacia Viva-Bem
+make verifica  # Compila com -Werror, executa o terminal e valida que a ultima linha e vivos=0
 make limpa     # Remove o diretorio build/
+```
+
+### Compilação Apenas com Terminal (Sem Qt 6)
+
+Para compilar o núcleo e o executável de terminal em ambientes sem Qt 6 instalado (sem sequer invocar `find_package(Qt6)`):
+
+```bash
+cmake -B build -DCOM_GUI=OFF
+cmake --build build
+./build/farmacia
 ```
 
 ---
 
-## Hierarquia de Classes e Templates
+## Componentes do Sistema
 
-| Componente | Arquivo (`include/farmacia/`) | Papel no Domínio | Mecanismo / Herança |
+| Componente | Localização | Papel no Domínio | Mecanismo / Herança |
 | :--- | :--- | :--- | :--- |
-| `ItemFarmacia` | `item_farmacia.hpp` | **Base abstrata (R5/R11):** define atributos comuns (`codigo`, `nome`, `fabricante`, `precoBase`), a moldura não-virtual `formatarEtiqueta()` e as operações puras `calcularPrecoFinal()` e `detalhesDispensacao()`. | Classe base abstrata (não copiável, destrutor virtual) |
-| `ControladoAnvisa` | `controlado_anvisa.hpp` | **Interface pura (R6):** estabelece o contrato regulatório de retenção de receita e tipo de receituário exigido pela Anvisa, sem estado próprio. | Interface pura (zero atributos, destrutor virtual) |
-| `ContadorInstancias<T>` | `contador_instancias.hpp` | **Base CRTP (T4):** contabiliza `vivos` e `criados` separadamente por tipo concreto, sem sobrecarga de *vtable*. | Template CRTP com construtor e destrutor protegidos |
-| `MedicamentoComum` | `medicamento_comum.hpp` | **Concreta (R7):** representa medicamentos comuns com posologia e cálculo de desconto de convênio sobre o preço base. | Herança **pública** de `ItemFarmacia` e `ContadorInstancias<MedicamentoComum>` (`final`) |
-| `MedicamentoControlado` | `medicamento_controlado.hpp` | **Concreta com contrato sanitário (R7/R8):** representa antimicrobianos e psicotrópicos com princípio ativo, lista Anvisa e taxa SNGPC. | Herança **múltipla pública** de `ItemFarmacia`, `ControladoAnvisa` e CRTP (`final`) |
-| `Dermocosmetico` | `dermocosmetico.hpp` | **Concreta (R7/R10):** representa itens de cuidado dermatológico com indicação de pele e fator de proteção solar (FPS). | Herança **pública** de `ItemFarmacia` e `ContadorInstancias<Dermocosmetico>` (`final`) |
-| `AcervoFarmacia<T>` | `acervo_farmacia.hpp` | **Coleção genérica (R9/T1–T3/E2):** gerencia acervos com posse exclusiva (`EstoqueFarmacia` e `LivroControlados`), `static_assert` de domínio, `if constexpr` e consulta por `std::optional`. | Template com herança **privada** de `std::vector<std::unique_ptr<T>>` |
-| `ErroFarmacia` (e folhas) | `erros_farmacia.hpp` | **Hierarquia de exceções (E1):** especializa `ErroPrescricaoInvalida` (conteúdo) e `ErroItemIndisponivel` (acesso) sem atributos `std::string`. | Derivação pública de `std::runtime_error` |
-| `validarDispensacao` / `exigirDispensacao` | `dispensacao.hpp` | **Validação e par de promessas (E3/E4):** avalia regras sanitárias via `std::variant<ComprovanteDispensacao, MotivoRecusa>` e reutiliza a mesma lógica na versão que lança exceção. | Funções livres de domínio com `enum class` |
+| `ItemFarmacia` | `include/farmacia/item_farmacia.hpp` | **Base abstrata:** define atributos comuns, `formatarEtiqueta()` e as operações puras `calcularPrecoFinal()` e `detalhesDispensacao()`. | Classe base abstrata (não copiável, destrutor virtual) |
+| `ControladoAnvisa` | `include/farmacia/controlado_anvisa.hpp` | **Interface pura:** contrato regulatório de retenção de receita e tipo de receituário Anvisa. | Interface pura (zero atributos, destrutor virtual) |
+| `ContadorInstancias<T>` | `include/farmacia/contador_instancias.hpp` | **Base CRTP:** contabiliza `vivos` e `criados` por tipo concreto sem sobrecarga de *vtable*. | Template CRTP com construtor e destrutor protegidos |
+| `MedicamentoComum` | `include/farmacia/medicamento_comum.hpp` | **Concreta:** medicamento de venda livre/tarja vermelha com posologia e desconto de convênio. | Herança **pública** de `ItemFarmacia` e CRTP (`final`) |
+| `MedicamentoControlado` | `include/farmacia/medicamento_controlado.hpp` | **Concreta com contrato sanitário:** antimicrobiano/psicotrópico com princípio ativo, lista Anvisa e taxa SNGPC. | Herança **múltipla pública** de `ItemFarmacia`, `ControladoAnvisa` e CRTP (`final`) |
+| `Dermocosmetico` | `include/farmacia/dermocosmetico.hpp` | **Concreta:** produto dermatológico com indicação de pele e FPS. | Herança **pública** de `ItemFarmacia` e CRTP (`final`) |
+| `AcervoFarmacia<T>` | `include/farmacia/acervo_farmacia.hpp` | **Coleção genérica:** gerencia `EstoqueFarmacia` e `LivroControlados` com posse exclusiva, `static_assert`, `if constexpr` e `std::optional`. | Template com herança **privada** de `std::vector<std::unique_ptr<T>>` |
+| `ErroFarmacia` (e folhas) | `include/farmacia/erros_farmacia.hpp` | **Hierarquia de exceções:** especializa `ErroPrescricaoInvalida` e `ErroItemIndisponivel` sem atributos `std::string`. | Derivação pública de `std::runtime_error` |
+| `validarDispensacao` / `exigirDispensacao` | `include/farmacia/dispensacao.hpp` | **Validação e par de promessas:** triagem via `std::variant<ComprovanteDispensacao, MotivoRecusa>` e efetivação com exceções. | Funções livres de domínio com `enum class` |
+| `JanelaFarmacia` | `src/gui/janela_farmacia.hpp` | **Interface gráfica Qt 6:** integra consulta por `std::optional`, lista do estoque (`QListWidget`), triagem e dispensação com `QMessageBox` e indicadores CRTP/`if constexpr`. | Herança **pública** de `QWidget` com `Q_OBJECT` e layouts aninhados |
 
 ---
 
-## Saída de Execução (`make roda`)
+## Saída de Execução do Terminal (`make roda`)
 
 ```text
 === 1. o acervo polimorfico ===
